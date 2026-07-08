@@ -60,6 +60,9 @@ pub fn run() {
                 )
                 .expect("failed to apply vibrancy");
             }
+            // Vibrancy is macOS-only; elsewhere the handle is intentionally unused.
+            #[cfg(not(target_os = "macos"))]
+            let _ = app;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![pty_spawn, pty_write, pty_resize])
