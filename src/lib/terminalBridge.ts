@@ -20,6 +20,8 @@ function state(id: number): TermState {
   return s;
 }
 
+// Control characters are the point here — matching raw ANSI escape sequences.
+/* eslint-disable no-control-regex */
 function stripAnsi(s: string): string {
   return s
     .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "") // CSI (colors, cursor moves)
@@ -27,6 +29,7 @@ function stripAnsi(s: string): string {
     .replace(/\x1b[@-Z\\-_]/g, "") // other single-char escapes
     .replace(/\r/g, "");
 }
+/* eslint-enable no-control-regex */
 
 export function recordOutput(id: number, chunk: Uint8Array): void {
   const s = state(id);
