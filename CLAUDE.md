@@ -65,6 +65,9 @@ bootstrapped:
 - **Rust-Seite (`src-tauri/`) hat noch keine automatisierten Tests** (kein `cargo test`,
   kein `clippy` im Skript verankert) — offene Lücke, bisher nicht beauftragt.
 - `npx tsc --noEmit` und `pnpm build` (`tsc && vite build`) laufen sauber durch.
+- **CI** (`.github/workflows/ci.yml`): erzwingt die Frontend-Gates (`lint` → `test` →
+  `build`) bei jedem Push auf `main` und jedem PR. Ein Rust-Job (fmt/clippy/build)
+  fehlt bewusst — braucht Tauri-System-Deps auf dem Runner, noch nicht eingerichtet.
 
 **`p95 < 200ms` aus der globalen Datei passt hier nicht 1:1** — es gibt keinen
 HTTP-Hot-Path. Die sinngemäße Entsprechung wäre Tastatureingabe→Terminal-Echo-Latenz
