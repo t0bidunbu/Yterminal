@@ -58,16 +58,23 @@ bootstrapped:
   `--max-warnings=0`.
 - `vitest.config.ts` — Node-Environment (kein jsdom, keine Component-Tests bisher, nur
   Logik-/Integrationstests). `pnpm test` = `vitest run`.
-- Tests bisher: `src/lib/terminalBridge.test.ts`, `src/lib/agent.test.ts` — decken exakt
-  die zwei Nahtstellen oben ab (ANSI-Stripping, Puffer-Cap, Quiet-Window-Resolve,
+- Frontend-Tests: `src/lib/terminalBridge.test.ts`, `src/lib/agent.test.ts` — decken die
+  TS-Hälfte der zwei Nahtstellen ab (ANSI-Stripping, Puffer-Cap, Quiet-Window-Resolve,
   Terminal-ID-Clamping, 8-Schritte-Abbruch). Keine echten Personendaten nötig/verwendet —
   Domäne hat keine Personen-Fixtures.
-- **Rust-Seite (`src-tauri/`) hat noch keine automatisierten Tests** (kein `cargo test`,
-  kein `clippy` im Skript verankert) — offene Lücke, bisher nicht beauftragt.
+- Rust-Tests: `src-tauri/src/pty.rs` (`#[cfg(test)] mod tests`) — decken die Rust-Hälfte
+  der PTY-Nahtstelle ab: Session-Env-Hygiene (`session_env` — Apple-Session-Restore vs.
+  frische Panes, `TERM`/`LANG`-Defaults) und die Shell-/Home-Fallbacks. Dafür wurde die
+  Entscheidungslogik in reine Funktionen (`session_env`, `shell_or_default`, `home_from`)
+  von `spawn()` getrennt — kein echter PTY-Spawn im Test, verhaltensneutral. Lauf:
+  `cargo test --manifest-path src-tauri/Cargo.toml`.
 - `npx tsc --noEmit` und `pnpm build` (`tsc && vite build`) laufen sauber durch.
-- **CI** (`.github/workflows/ci.yml`): erzwingt die Frontend-Gates (`lint` → `test` →
-  `build`) bei jedem Push auf `main` und jedem PR. Ein Rust-Job (fmt/clippy/build)
-  fehlt bewusst — braucht Tauri-System-Deps auf dem Runner, noch nicht eingerichtet.
+- **CI** (`.github/workflows/ci.yml`): zwei Jobs.
+  - `frontend` — `lint` (0 Warnings) → `test` → `build`.
+  - `rust` — `clippy -D warnings` → `cargo test`, mit Tauri-System-Deps auf dem
+    Ubuntu-Runner. Kein `rustfmt`-Gate: das bestehende `lib.rs` ist nicht fmt-formatiert,
+    und es umzuformatieren ist Out-of-Scope (neuer Code ist aber fmt-konform gehalten).
+  Beide laufen bei jedem Push auf `main` und jedem PR.
 
 **`p95 < 200ms` aus der globalen Datei passt hier nicht 1:1** — es gibt keinen
 HTTP-Hot-Path. Die sinngemäße Entsprechung wäre Tastatureingabe→Terminal-Echo-Latenz
