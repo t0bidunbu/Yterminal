@@ -77,9 +77,21 @@ bootstrapped:
   Beide laufen bei jedem Push auf `main` und jedem PR.
 
 **`p95 < 200ms` aus der globalen Datei passt hier nicht 1:1** — es gibt keinen
-HTTP-Hot-Path. Die sinngemäße Entsprechung wäre Tastatureingabe→Terminal-Echo-Latenz
-(PTY-Roundtrip); das ist aktuell **nicht gemessen**. Bis das eingerichtet ist, gilt das
-Gate als N/A statt automatisch grün.
+HTTP-Hot-Path. Die sinngemäße Entsprechung ist die interaktive Latenz
+(Tastatureingabe→Terminal-Echo). Diese lässt sich in zwei Schichten zerlegen:
+
+- **PTY-Unterschicht (Rust)** — gemessen per `src-tauri/examples/pty_latency.rs`
+  (`cargo run --example pty_latency --release [iterations]`): Byte in den PTY-Master →
+  Kernel-Echo über die Shell → zurückgelesen. Lokal auf macOS (1000 Samples):
+  **p50 ≈ 0.02 ms, p95 ≈ 0.04 ms, max ≈ 3 ms** — rund 4000× unter dem 200-ms-Budget,
+  praktisch vernachlässigbar.
+- **Volle Kette (App)** — zusätzlich Tauri-IPC (JS↔Rust) + xterm.js-Rendering. Nur in
+  der laufenden GUI-App messbar, **noch nicht gemessen**. Der Bench oben ist ein *Floor*,
+  nicht das volle Budget: wenn interaktive Latenz je spürbar wird, liegt die Ursache hier,
+  nicht in der PTY-Schicht.
+
+Der Bench ist **bewusst kein CI-Gate** (Timing auf geteilten Runnern ist flaky) — er wird
+manuell/lokal ausgeführt.
 
 Befehle:
 
@@ -88,6 +100,9 @@ pnpm lint          # ESLint, 0 Warnings Pflicht
 pnpm test          # Vitest
 npx tsc --noEmit   # Typecheck
 pnpm build         # tsc && vite build
+cargo test --manifest-path src-tauri/Cargo.toml                       # Rust-Tests
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings  # Rust-Lint
+cargo run --manifest-path src-tauri/Cargo.toml --example pty_latency --release  # Latenz-Bench
 ```
 
 ## Secrets — Abweichung von der globalen Regel
